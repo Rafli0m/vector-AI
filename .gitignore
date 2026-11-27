@@ -1,0 +1,25 @@
+# Large dataset & raw PyTorch checkpoint artifacts (>100 MB)
+dataset_split/
+*.tar
+*.pt
+*.pth
+
+# Scratch / smoke-test artifacts
+_smoke*/
+test_*.onnx
+
+# Python / environment artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.mypy_cache/
+
+# Jupyter & OS artifacts
+.ipynb_checkpoints/
+.env
+.DS_Store
+Thumbs.db

@@ -1,0 +1,176 @@
+{
+  "loss": 1.06,
+  "samples": 6693,
+  "crop_acc": 0.9892,
+  "joint_acc": 0.8841,
+  "mean_macro_f1": 0.8381,
+  "per_crop": {
+    "chili": {
+      "samples": 1296,
+      "acc": 0.9221,
+      "macro_f1": 0.7754,
+      "weighted_f1": 0.9194,
+      "lowest_5_f1": [
+        [
+          "pest_thrips",
+          0.0952
+        ],
+        [
+          "disease_blight",
+          0.2759
+        ],
+        [
+          "disease_viral_infection",
+          0.4364
+        ],
+        [
+          "disease_leaf_spot",
+          0.52
+        ],
+        [
+          "pest_mites",
+          0.5882
+        ]
+      ],
+      "per_class_f1": {
+        "deficiency_nutrient": 0.9864,
+        "disease_anthracnose": 0.8283,
+        "disease_bacterial_spot": 0.966,
+        "disease_bbwv2_virus": 0.9912,
+        "disease_blight": 0.2759,
+        "disease_cercospora_leaf_spot": 0.9799,
+        "disease_fruit_rot": 0.7222,
+        "disease_leaf_curl_virus": 0.9669,
+        "disease_leaf_spot": 0.52,
+        "disease_powdery_mildew": 1.0,
+        "disease_root_rot": 0.7805,
+        "disease_viral_infection": 0.4364,
+        "disease_white_spot": 1.0,
+        "healthy": 0.9439,
+        "pest_mites": 0.5882,
+        "pest_mites_and_thrips": 0.8966,
+        "pest_thrips": 0.0952,
+        "stress_overwatering": 0.9799
+      }
+    },
+    "corn": {
+      "samples": 1811,
+      "acc": 0.9094,
+      "macro_f1": 0.899,
+      "weighted_f1": 0.9074,
+      "lowest_5_f1": [
+        [
+          "disease_leaf_blight",
+          0.6577
+        ],
+        [
+          "pest_armyworm",
+          0.8286
+        ],
+        [
+          "disease_gray_leaf_spot",
+          0.8521
+        ],
+        [
+          "disease_ear_rot",
+          0.8571
+        ],
+        [
+          "disease_bacterial_leaf_streak",
+          0.871
+        ]
+      ],
+      "per_class_f1": {
+        "disease_bacterial_leaf_streak": 0.871,
+        "disease_common_rust": 0.9617,
+        "disease_ear_rot": 0.8571,
+        "disease_gray_leaf_spot": 0.8521,
+        "disease_leaf_blight": 0.6577,
+        "disease_leaf_spot": 0.875,
+        "disease_maize_streak_virus": 0.917,
+        "disease_northern_leaf_blight": 0.9481,
+        "healthy": 0.9675,
+        "pest_armyworm": 0.8286,
+        "pest_corn_borer": 0.8832,
+        "pest_fall_armyworm": 0.9202,
+        "pest_grasshopper": 0.9722,
+        "pest_insect_damage": 0.9967,
+        "pest_leaf_beetle": 0.9771
+      }
+    },
+    "rice": {
+      "samples": 3586,
+      "acc": 0.8678,
+      "macro_f1": 0.8398,
+      "weighted_f1": 0.8675,
+      "lowest_5_f1": [
+        [
+          "pest_white_backed_planthopper",
+          0.5517
+        ],
+        [
+          "pest_rice_leaf_caterpillar",
+          0.5542
+        ],
+        [
+          "pest_paddy_stem_maggot",
+          0.5789
+        ],
+        [
+          "pest_rice_leafhopper",
+          0.5897
+        ],
+        [
+          "pest_beet_armyworm",
+          0.5926
+        ]
+      ],
+      "per_class_f1": {
+        "deficiency_potassium": 0.9895,
+        "disease_bacterial_leaf_blight": 0.9366,
+        "disease_bacterial_leaf_streak": 0.9552,
+        "disease_bacterial_panicle_blight": 1.0,
+        "disease_brown_spot": 0.7472,
+        "disease_downy_mildew": 0.8819,
+        "disease_leaf_blast": 0.782,
+        "disease_leaf_scald": 0.8875,
+        "disease_leaf_smut": 0.8344,
+        "disease_narrow_brown_spot": 0.9587,
+        "disease_neck_blast": 0.9892,
+        "disease_rice_stem_rot": 0.9895,
+        "disease_sheath_blight": 0.9695,
+        "disease_tungro": 0.8779,
+        "healthy": 0.9091,
+        "pest_asiatic_rice_borer": 0.7583,
+        "pest_beet_armyworm": 0.5926,
+        "pest_black_cutworm": 0.7945,
+        "pest_brown_planthopper": 0.7757,
+        "pest_cotton_bollworm": 0.8889,
+        "pest_fall_armyworm": 0.7671,
+        "pest_grain_spreader_thrips": 0.9032,
+        "pest_green_leafhopper": 0.9704,
+        "pest_green_rice_caterpillar": 0.8627,
+        "pest_mole_cricket": 0.9898,
+        "pest_paddy_stem_maggot": 0.5789,
+        "pest_pink_stem_borer": 0.746,
+        "pest_rice_bug": 0.9434,
+        "pest_rice_ear_borer": 0.9897,
+        "pest_rice_gall_midge": 0.8736,
+        "pest_rice_hispa": 0.9828,
+        "pest_rice_leaf_caterpillar": 0.5542,
+        "pest_rice_leaf_roller": 0.8926,
+        "pest_rice_leafhopper": 0.5897,
+        "pest_rice_shell_pest": 0.6353,
+        "pest_rice_stemfly": 0.7869,
+        "pest_rice_water_weevil": 0.75,
+        "pest_small_brown_planthopper": 0.6408,
+        "pest_stem_borer": 0.9773,
+        "pest_stem_borer_dead_heart": 0.9928,
+        "pest_tobacco_cutworm": 0.8515,
+        "pest_white_backed_planthopper": 0.5517,
+        "pest_whorl_maggot": 0.9577,
+        "pest_yellow_rice_borer": 0.6471
+      }
+    }
+  }
+}
