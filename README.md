@@ -112,12 +112,24 @@ Contoh respons:
 ### `GET /classes`
 Mengembalikan seluruh daftar label kondisi (`77` kelas) yang dikelompokkan berdasarkan `chili`, `corn`, dan `rice`.
 
-### `POST /predict?top_k=3`
+### `POST /predict?top_k=3&validate_plant=true`
 Mengirim gambar untuk diprediksi (`multipart/form-data`, field **`file`**, batas ukuran `20 MB`).
 
-Contoh respons JSON:
+Secara default (`validate_plant=true`), API dilengkapi **filter gambar non-tanaman / gambar kosong** sehingga foto objek lain (misal mobil, ruangan, screenshot, lensa tertutup) ditandai `is_valid_plant: false` alih-alih dipaksa keluar diagnosis penyakit palsu. Set `?validate_plant=false` jika ingin menonaktifkan filter tersebut.
+
+Contoh respons JSON **saat gambar tanaman terdeteksi valid**:
 ```json
 {
+  "is_valid_plant": true,
+  "message": null,
+  "rejection_reasons": [],
+  "diagnostics": {
+    "spatial_std": 52.14,
+    "edge_detail": 18.4,
+    "cond_norm_entropy": 0.1412,
+    "cond_max_logit": 5.421,
+    "joint_confidence": 0.8907
+  },
   "crop": {
     "label": "rice",
     "confidence": 0.9984,
@@ -160,7 +172,39 @@ Contoh respons JSON:
 }
 ```
 
-Nilai `condition.category` terdiri dari: `healthy`, `disease`, `pest`, `deficiency`, `stress`, atau `other`.
+Contoh respons JSON **saat foto bukan tanaman / terlalu buram atau polos** (tetap `200 OK` dengan `is_valid_plant: false`):
+```json
+{
+  "is_valid_plant": false,
+  "message": "Gambar tidak terdeteksi sebagai tanaman cabai, jagung, atau padi yang jelas. Pastikan foto fokus dan close-up ke bagian daun, buah, atau hama tanaman.",
+  "rejection_reasons": [
+    "high_condition_uncertainty",
+    "low_condition_signal",
+    "low_joint_confidence"
+  ],
+  "diagnostics": {
+    "spatial_std": 59.71,
+    "edge_detail": 23.45,
+    "cond_norm_entropy": 0.953,
+    "cond_max_logit": 1.291,
+    "joint_confidence": 0.0332
+  },
+  "crop": {
+    "label": "unknown",
+    "confidence": 0.572,
+    "probabilities": { "chili": 0.3072, "corn": 0.1208, "rice": 0.572 }
+  },
+  "condition": {
+    "label": "unknown",
+    "category": "unknown",
+    "confidence": 0.0581
+  },
+  "top_conditions": [],
+  "top_global": []
+}
+```
+
+Nilai `condition.category` terdiri dari: `healthy`, `disease`, `pest`, `deficiency`, `stress`, `other`, atau `unknown` (jika gambar ditolak).
 
 ---
 
@@ -195,7 +239,7 @@ public function analyzePlant(Request $request)
 }
 ```
 
-### Next.js (Client / Browser Upload ke FastAPI)
+### Next.js (Client / Proxy API & Cek `is_valid_plant`)
 ```ts
 async function predictPlantImage(file: File, topK = 3) {
   const formData = new FormData();
@@ -210,7 +254,12 @@ async function predictPlantImage(file: File, topK = 3) {
     throw new Error(`Predict failed: ${res.status}`);
   }
 
-  return await res.json();
+  const data = await res.json();
+  if (!data.is_valid_plant) {
+    // Tampilkan pesan peringatan dari data.message ke user (bukan foto tanaman)
+    return { valid: false, message: data.message, data };
+  }
+  return { valid: true, data };
 }
 ```
 
@@ -218,9 +267,11 @@ async function predictPlantImage(file: File, topK = 3) {
 
 ## Catatan Penggunaan & Batasan Model (Penting untuk UI)
 
-1. **Tampilkan Top-3 Kandidat (`top_conditions`) saat Confidence Rendah:**
-   Jika `condition.confidence < 0.75`, disarankan UI Laravel/Next.js ikut menampilkan `top_conditions` sebagai diagnosis pembanding kepada pengguna (misalnya *"Kemungkinan utama: ..., Alternatif lain: ..."*). Beberapa hama berkerabat dekat memiliki kemiripan visual tinggi — khususnya beberapa kelas pada test set dengan F1 lebih rendah seperti pada cabai (`pest_thrips`, `disease_blight`, `disease_viral_infection`, `disease_leaf_spot`) maupun hama padi yang mirip (`pest_white_backed_planthopper`, `pest_rice_leaf_caterpillar`, `pest_paddy_stem_maggot`).
-2. **Kualitas Foto Input:**
-   Model bekerja paling optimal pada foto close-up bagian daun, buah, atau batang yang menunjukkan gejala atau hama secara jelas (hindari gambar buram, terlalu jauh, atau penuh teks watermark).
-3. **Training Ulang / Ekspor Manual:**
+1. **Tangani `is_valid_plant === false` (Foto Asal / Non-Tanaman):**
+   Selalu periksa field `is_valid_plant` terlebih dahulu sebelum menampilkan hasil diagnosis. Jika bernilai `false`, tampilkan `data.message` dan minta pengguna memotret ulang bagian daun/tanaman cabai, jagung, atau padi dengan lebih dekat dan jelas.
+2. **Tampilkan Top-3 Kandidat (`top_conditions`) saat Confidence Rendah:**
+   Jika `is_valid_plant === true` namun `condition.confidence < 0.75`, disarankan UI Laravel/Next.js ikut menampilkan `top_conditions` sebagai diagnosis pembanding kepada pengguna (misalnya *"Kemungkinan utama: ..., Alternatif lain: ..."*). Beberapa hama berkerabat dekat memiliki kemiripan visual tinggi — khususnya beberapa kelas pada test set dengan F1 lebih rendah seperti pada cabai (`pest_thrips`, `disease_blight`, `disease_viral_infection`, `disease_leaf_spot`) maupun hama padi yang mirip (`pest_white_backed_planthopper`, `pest_rice_leaf_caterpillar`, `pest_paddy_stem_maggot`).
+3. **Kualitas Foto & Kamera HP:**
+   Model bekerja paling optimal pada foto *close-up* bagian daun, buah, atau batang yang menunjukkan gejala atau hama secara jelas (hindari foto jauh, terlalu gelap/buram, atau penuh teks watermark). Untuk upload dari browser HP, arahkan ke endpoint proxy Laravel / Next.js API Route (jangan menembak `localhost:8000` langsung dari HP) dan disarankan resize ke ~800px JPEG via `<canvas>` agar upload ringan serta kompatibel.
+4. **Training Ulang / Ekspor Manual:**
    Dataset mentah (`dataset_split/` & `dataset_split_280.tar`) serta file checkpoint PyTorch (`.pt`) sengaja dikecualikan dari repository GitHub karena melebihi batas ukuran file GitHub. Untuk panduan melatih ulang atau mengekspor ulang model dari `.pt`, lihat [`README_TRAINING.md`](README_TRAINING.md).

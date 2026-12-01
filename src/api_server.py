@@ -81,6 +81,7 @@ def list_classes():
 async def predict(
     file: UploadFile = File(...),
     top_k: int = Query(default=3, ge=1, le=10),
+    validate_plant: bool = Query(default=True),
 ):
     data = await file.read()
     if not data:
@@ -88,6 +89,6 @@ async def predict(
     if len(data) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="Image exceeds 20 MB size limit.")
     try:
-        return get_predictor().predict_bytes(data, top_k=top_k)
+        return get_predictor().predict_bytes(data, top_k=top_k, validate_plant=validate_plant)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Invalid image file: {e}")
