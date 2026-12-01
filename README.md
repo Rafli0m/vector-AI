@@ -29,6 +29,7 @@ Hasil evaluasi checkpoint terbaik (`best_model.pt`, Epoch 11) pada data uji (`ch
 vector-AI/
 ├── checkpoints/
 │   ├── plant_convnext_multihead.onnx   # Model terlatih siap pakai (53.28 MB, ONNX Runtime)
+│   ├── feature_centroids.npz           # Centroid fitur 77 kelas untuk penolakan non-tanaman/logo (~273 KB)
 │   ├── label_maps.json                 # Pemetaan 3 tanaman & 77 kelas kondisi
 │   ├── training_history.csv            # Riwayat metrik training 15 epoch
 │   └── test_evaluation.json            # Hasil evaluasi lengkap pada 6.693 gambar test
@@ -115,7 +116,7 @@ Mengembalikan seluruh daftar label kondisi (`77` kelas) yang dikelompokkan berda
 ### `POST /predict?top_k=3&validate_plant=true`
 Mengirim gambar untuk diprediksi (`multipart/form-data`, field **`file`**, batas ukuran `20 MB`).
 
-Secara default (`validate_plant=true`), API dilengkapi **filter gambar non-tanaman / gambar kosong** sehingga foto objek lain (misal mobil, ruangan, screenshot, lensa tertutup) ditandai `is_valid_plant: false` alih-alih dipaksa keluar diagnosis penyakit palsu. Set `?validate_plant=false` jika ingin menonaktifkan filter tersebut.
+Secara default (`validate_plant=true`), API dilengkapi **filter gambar non-tanaman, logo/grafis, & gambar kosong** (*visual detail*, *alpha transparency*, *entropy/logit*, serta *feature-space cosine similarity* 768-dimensi) sehingga foto objek lain (misal mobil, ruangan, logo, screenshot, lensa tertutup) ditandai `is_valid_plant: false` alih-alih dipaksa keluar diagnosis penyakit palsu. Set `?validate_plant=false` jika ingin menonaktifkan filter tersebut.
 
 Contoh respons JSON **saat gambar tanaman terdeteksi valid**:
 ```json

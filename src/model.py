@@ -56,18 +56,28 @@ class ConvNeXtMultiHeadClassifier(nn.Module):
         x = self.avgpool(x)
         return self.norm_flatten(x)
 
-    def forward(self, x: torch.Tensor) -> Tuple[torch.Tensor, Dict[str, torch.Tensor]]:
+    def forward_with_features(
+        self, x: torch.Tensor
+    ) -> Tuple[torch.Tensor, Dict[str, torch.Tensor], torch.Tensor]:
+        """Return crop logits, condition logits, and normalized backbone feature embeddings."""
         feat = self.extract_features(x)
         crop_logits = self.crop_head(feat)
         cond_logits = {crop: head(feat) for crop, head in self.condition_heads.items()}
+        return crop_logits, cond_logits, feat
+
+    def forward(self, x: torch.Tensor) -> Tuple[torch.Tensor, Dict[str, torch.Tensor]]:
+        crop_logits, cond_logits, _ = self.forward_with_features(x)
         return crop_logits, cond_logits
 
-    def forward_tuple(self, x: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    def forward_tuple(
+        self, x: torch.Tensor, include_features: bool = False
+    ) -> Tuple[torch.Tensor, ...]:
         """Fixed-order tuple output for clean ONNX tracing/export."""
-        crop_logits, cond_logits = self.forward(x)
-        return (
+        crop_logits, cond_logits, feat = self.forward_with_features(x)
+        outs = (
             crop_logits,
             cond_logits["chili"],
             cond_logits["corn"],
             cond_logits["rice"],
         )
+        return outs + (feat,) if include_features else outs

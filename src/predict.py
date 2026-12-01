@@ -24,14 +24,28 @@ def _softmax_np(x: np.ndarray) -> np.ndarray:
     return e / np.sum(e, axis=-1, keepdims=True)
 
 
+def _has_alpha_transparency(img: Image.Image) -> bool:
+    """Detect PNG/WebP transparency typical of logos/graphics rather than camera photos."""
+    if "A" in img.getbands():
+        alpha = np.asarray(img.getchannel("A"))
+        return bool(np.mean(alpha < 250) > 0.005)
+    if img.mode == "P" and "transparency" in img.info:
+        alpha = np.asarray(img.convert("RGBA").getchannel("A"))
+        return bool(np.mean(alpha < 250) > 0.005)
+    return False
+
+
 def _evaluate_plant_validity(
     img: Image.Image,
     img_size: int,
     crop_probs: np.ndarray,
     cond_logits: np.ndarray,
     cond_probs: np.ndarray,
+    features: Optional[np.ndarray] = None,
+    feature_centroids: Optional[np.ndarray] = None,
+    has_transparency: bool = False,
 ) -> Tuple[bool, List[str], Dict[str, float]]:
-    """Reject blank/flat frames or non-plant inputs using calibrated visual & logit signals."""
+    """Reject blank/flat frames, graphic logos, or non-plant inputs using visual, feature & logit signals."""
     small = np.asarray(img.resize((img_size, img_size), _BILINEAR), dtype=np.float32)
     spatial_std = float(np.mean(np.std(small, axis=(0, 1))))
     gray = np.mean(small, axis=2)
@@ -45,6 +59,8 @@ def _evaluate_plant_validity(
     cond_norm_ent = cond_entropy / float(np.log(max(2, len(cond_probs))))
 
     reasons: List[str] = []
+    if has_transparency:
+        reasons.append("transparent_graphic")
     noise_ratio = edge_detail / max(1e-6, spatial_std)
     if spatial_std < 8.0 or edge_detail < 1.2:
         reasons.append("low_visual_detail")
@@ -57,13 +73,21 @@ def _evaluate_plant_validity(
     if joint_conf < 0.15:
         reasons.append("low_joint_confidence")
 
-    diagnostics = {
+    diagnostics: Dict[str, float] = {
         "spatial_std": round(spatial_std, 2),
         "edge_detail": round(edge_detail, 2),
         "cond_norm_entropy": round(cond_norm_ent, 4),
         "cond_max_logit": round(cond_max_logit, 3),
         "joint_confidence": round(joint_conf, 4),
     }
+
+    if features is not None and feature_centroids is not None:
+        f_norm = features / max(1e-8, float(np.linalg.norm(features)))
+        max_cos = float(np.max(feature_centroids @ f_norm))
+        diagnostics["max_feature_cosine"] = round(max_cos, 4)
+        if (max_cos < 0.22 and cond_norm_ent > 0.65) or max_cos < 0.12:
+            reasons.append("low_feature_similarity")
+
     return len(reasons) == 0, reasons, diagnostics
 
 
@@ -98,10 +122,17 @@ class PlantDiseasePredictor:
         label_maps_path: Optional[Path] = None,
         img_size: Optional[int] = None,
         device: Optional[str] = None,
+        centroids_path: Optional[Path] = None,
     ):
         self.model_path = Path(model_path)
         self.is_onnx = self.model_path.suffix.lower() == ".onnx"
         self._torch = None
+
+        c_path = centroids_path or (self.model_path.parent / "feature_centroids.npz")
+        if c_path.exists():
+            self.feature_centroids = np.load(c_path)["centroids"].astype(np.float32)
+        else:
+            self.feature_centroids = None
 
         if self.is_onnx:
             import onnxruntime as ort
@@ -133,24 +164,29 @@ class PlantDiseasePredictor:
             self.model.eval()
             self.session = None
 
-    def _run_raw(self, batch: np.ndarray) -> List[np.ndarray]:
+    def _run_raw(self, batch: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, Optional[np.ndarray]]:
         if self.is_onnx:
             outs = self.session.run(None, {self.input_name: batch})
-            return [np.asarray(o[0], dtype=np.float32) for o in outs]
+            arrs = [np.asarray(o[0], dtype=np.float32) for o in outs]
+            feats = arrs[4] if len(arrs) >= 5 else None
+            return arrs[0], arrs[1], arrs[2], arrs[3], feats
         with self._torch.no_grad():
             tensor = self._torch.from_numpy(batch).to(self.device)
-            crop_l, cond_dict = self.model(tensor)
-            return [
+            crop_l, cond_dict, feat = self.model.forward_with_features(tensor)
+            return (
                 crop_l[0].cpu().numpy(),
                 cond_dict["chili"][0].cpu().numpy(),
                 cond_dict["corn"][0].cpu().numpy(),
                 cond_dict["rice"][0].cpu().numpy(),
-            ]
+                feat[0].cpu().numpy(),
+            )
 
     def predict_pil(self, img: Image.Image, top_k: int = 3, validate_plant: bool = True) -> Dict:
-        img = ImageOps.exif_transpose(img).convert("RGB")
+        img = ImageOps.exif_transpose(img)
+        has_transparency = _has_alpha_transparency(img)
+        img = img.convert("RGB")
         batch = _preprocess_pil_to_numpy(img, self.img_size)
-        crop_logits, chili_logits, corn_logits, rice_logits = self._run_raw(batch)
+        crop_logits, chili_logits, corn_logits, rice_logits, features = self._run_raw(batch)
 
         crops = self.label_maps["crops"]
         crop_probs = _softmax_np(crop_logits)
@@ -166,7 +202,14 @@ class PlantDiseasePredictor:
         best_cond_name = self.label_maps["idx_to_cond"][best_crop][best_cond_idx]
 
         is_valid_plant, rejection_reasons, diagnostics = _evaluate_plant_validity(
-            img, self.img_size, crop_probs, best_cond_logits, best_cond_probs
+            img,
+            self.img_size,
+            crop_probs,
+            best_cond_logits,
+            best_cond_probs,
+            features=features,
+            feature_centroids=self.feature_centroids,
+            has_transparency=has_transparency,
         )
         should_reject = validate_plant and (not is_valid_plant)
 

@@ -1,4 +1,4 @@
-pytorch2.11.0:Å…Ò
+pytorch2.11.0:­„Ò
 Z
 model.features.0.0.weight__fp16model.features.0.0.weightcast_init_0"Cast*	
 to 
@@ -1717,32 +1717,32 @@ B/features/features.7/features.7.2/block/block.6/Transpose_output_0./features/f
 µ
 8/norm_flatten/norm_flatten.0/LayerNormalization_output_01/norm_flatten/norm_flatten.0/Transpose_1_output_0(/norm_flatten/norm_flatten.0/Transpose_1"	Transpose*
 perm@ @@@ 
-ž
-1/norm_flatten/norm_flatten.0/Transpose_1_output_0-/norm_flatten/norm_flatten.1/Flatten_output_0$/norm_flatten/norm_flatten.1/Flatten"Flatten*
+y
+1/norm_flatten/norm_flatten.0/Transpose_1_output_0features$/norm_flatten/norm_flatten.1/Flatten"Flatten*
 axis 
-Á
--/norm_flatten/norm_flatten.1/Flatten_output_0
+œ
+features
 model.crop_head.1.weight
 model.crop_head.1.biascrop_logits/crop_head/crop_head.1/Gemm"Gemm*
 alpha  €? *
 beta  €? *
 transB 
-Ò
--/norm_flatten/norm_flatten.1/Flatten_output_0
+­
+features
 $model.condition_heads.chili.1.weight
 "model.condition_heads.chili.1.biaschili_logits/chili/chili.1/Gemm"Gemm*
 alpha  €? *
 beta  €? *
 transB 
-Í
--/norm_flatten/norm_flatten.1/Flatten_output_0
+¨
+features
 #model.condition_heads.corn.1.weight
 !model.condition_heads.corn.1.biascorn_logits/corn/corn.1/Gemm"Gemm*
 alpha  €? *
 beta  €? *
 transB 
-Í
--/norm_flatten/norm_flatten.1/Flatten_output_0
+¨
+features
 #model.condition_heads.rice.1.weight
 !model.condition_heads.rice.1.biasrice_logits/rice/rice.1/Gemm"Gemm*
 alpha  €? *
@@ -127654,4 +127654,8 @@ $M¦m¬R˜#'<¦^¦x¥¿©Ñ¦i¬2®]1r)Ê£	!/¦S¬ö©0¬"ªE(
 rice_logits
 
 batch
-,B
+,b 
+features
+
+batch
+€B

@@ -19,7 +19,7 @@ class _OnnxExportWrapper(nn.Module):
         self.model = model
 
     def forward(self, x: torch.Tensor):
-        return self.model.forward_tuple(x)
+        return self.model.forward_tuple(x, include_features=True)
 
 
 def _compress_onnx_weights_fp16(onnx_path: Path, min_elements: int = 16) -> int:
@@ -97,13 +97,14 @@ def export_to_onnx(checkpoint_path: Path, onnx_path: Path, opset: int = 17, fp16
         dummy,
         str(onnx_path),
         input_names=["image"],
-        output_names=["crop_logits", "chili_logits", "corn_logits", "rice_logits"],
+        output_names=["crop_logits", "chili_logits", "corn_logits", "rice_logits", "features"],
         dynamic_axes={
             "image": {0: "batch"},
             "crop_logits": {0: "batch"},
             "chili_logits": {0: "batch"},
             "corn_logits": {0: "batch"},
             "rice_logits": {0: "batch"},
+            "features": {0: "batch"},
         },
         opset_version=opset,
         dynamo=False,
